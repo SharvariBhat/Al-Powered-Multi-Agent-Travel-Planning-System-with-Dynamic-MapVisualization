@@ -1,81 +1,49 @@
-// Shows selected places as small removable tags/chips
-
+// PlaceChips.jsx — Light editorial place chips
 import useTripStore from '../store/tripStore';
-import { CATEGORY_COLORS } from '../utils/constants';
 
 export default function PlaceChips() {
-  const selectedPlaces = useTripStore(
-    (s) => s.selectedPlaces
-  );
+  const selectedPlaces = useTripStore((s) => s.selectedPlaces);
+  const removePlace = useTripStore((s) => s.removePlace);
+  const clearPlaces = useTripStore((s) => s.clearPlaces);
 
-  const removePlace = useTripStore(
-    (s) => s.removePlace
-  );
-
-  if (selectedPlaces.length === 0) {
-    return null;
-  }
+  if (selectedPlaces.length === 0) return null;
 
   return (
-    <div className="mt-4">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-xs font-semibold text-brand-dim uppercase tracking-wider">
-          Selected Places
-        </h3>
-
-        <span className="text-xs text-brand-dim">
-          {selectedPlaces.length}/5
+    <div className="mb-4">
+      <div className="flex items-center justify-between mb-3">
+        <span className="font-inter text-label-sm text-on-surface-variant uppercase tracking-widest">
+          Selected Places ({selectedPlaces.length}/5)
         </span>
+        <button
+          onClick={clearPlaces}
+          className="font-inter text-label-sm text-secondary hover:text-on-secondary-container transition-colors cursor-pointer"
+        >
+          Clear All
+        </button>
       </div>
 
-      {/* Chips */}
       <div className="flex flex-wrap gap-2">
         {selectedPlaces.map((place) => (
           <div
             key={place.id}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full
-              bg-brand-card border border-brand-border
-              text-sm text-brand-text group"
+            className="group flex items-center gap-2 px-3 py-2 rounded-full
+              bg-surface-container-low border border-outline-variant/30
+              hover:border-secondary/30 transition-all"
           >
-            {/* Color dot */}
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{
-                backgroundColor:
-                  CATEGORY_COLORS[place.category] ||
-                  '#6366f1',
-              }}
-            />
-
-            {/* Name */}
-            <span className="max-w-[120px] truncate">
+            <span className="material-symbols-outlined text-secondary text-[14px]">location_on</span>
+            <span className="font-inter text-[13px] font-medium text-on-surface">
               {place.name}
             </span>
-
-            {/* Remove button */}
             <button
               onClick={() => removePlace(place.id)}
-              className="text-brand-dim hover:text-red-400 ml-1
-                cursor-pointer opacity-0
-                group-hover:opacity-100 transition-opacity"
+              className="w-5 h-5 rounded-full flex items-center justify-center
+                text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors cursor-pointer"
             >
-              ×
+              <span className="material-symbols-outlined text-[14px]">close</span>
             </button>
           </div>
         ))}
       </div>
-
-      {/* Status text */}
-      {selectedPlaces.length >= 2 ? (
-        <p className="text-xs text-green-400 mt-2">
-          ✓ Route planning available
-        </p>
-      ) : (
-        <p className="text-xs text-brand-dim mt-2">
-          Select at least 2 places to plan a route
-        </p>
-      )}
     </div>
   );
 }

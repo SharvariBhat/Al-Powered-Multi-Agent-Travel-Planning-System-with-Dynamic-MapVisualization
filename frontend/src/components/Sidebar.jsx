@@ -1,52 +1,31 @@
-// Left panel with logo + search bar + place list
-
+// Sidebar.jsx — Light editorial sidebar from Stitch design
 import useMapStore from '../store/mapStore';
 import SearchBar from './SearchBar';
 
 export default function Sidebar({ children }) {
-  const destination = useMapStore(
-    (s) => s.destination
-  );
+  const destination = useMapStore((s) => s.destination);
 
   return (
-    <aside className="fixed top-0 left-0 h-full w-[380px] z-20 glass rounded-r-2xl flex flex-col">
-      
-      {/* Header */}
-      <div className="px-5 pt-5 pb-4 border-b border-brand-border/50">
-        <h1
-          className="text-2xl font-bold"
-          style={{
-            background:
-              'linear-gradient(135deg, #338dff, #d946ef)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}
-        >
-          🗺️ TripCraft
-        </h1>
-
-        <p className="text-xs text-brand-dim mt-1">
-          AI-powered trip planner for India
-        </p>
-      </div>
+    <aside className="fixed top-20 left-0 bottom-0 w-full md:w-[420px] z-20
+      bg-surface-container-lowest/95 backdrop-blur-xl
+      shadow-xl flex flex-col transition-all duration-300">
 
       {/* Search */}
-      <div className="px-5 pt-4">
+      <div className="px-gutter pt-6 pb-4">
         <SearchBar />
       </div>
 
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto px-gutter pb-6">
         {children}
 
         {!destination && (
-          <div className="text-center text-brand-dim mt-10">
-            <p className="text-sm">
-              Search for a destination to begin
-            </p>
-
-            <p className="text-xs mt-2 text-brand-dim/60">
-              Try: Goa, Manali, Jaipur, Rishikesh
+          <div className="py-20 text-center">
+            <h1 className="font-epilogue text-display-lg-mobile text-primary mb-4">
+              Begin your<br />journey.
+            </h1>
+            <p className="font-inter text-body-lg text-on-surface-variant max-w-xs mx-auto">
+              Select a destination to unlock curated itineraries, boutique stays, and local secrets.
             </p>
           </div>
         )}

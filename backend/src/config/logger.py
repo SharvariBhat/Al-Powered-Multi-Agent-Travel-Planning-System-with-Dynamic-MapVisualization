@@ -3,6 +3,12 @@
 import logging
 import sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 logger = logging.getLogger("tripcraft")
 logger.setLevel(logging.DEBUG)
 

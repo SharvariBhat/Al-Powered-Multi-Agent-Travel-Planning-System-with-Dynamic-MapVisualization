@@ -9,7 +9,17 @@ from src.models.place_model import PlaceResult
 from src.utils.api_error import ApiError
 
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# Overpass mirrors — ordered by recent reliability (public mirrors are often overloaded).
+OVERPASS_ENDPOINTS = [
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+]
+
+# Simple in-memory cache to prevent repeated 429 rate limits
+_PLACES_CACHE = {}
+_SEARCH_CACHE = {}
 
 
 # Tourist categories to search for
@@ -27,86 +37,78 @@ TOURISM_KEYWORDS = [
 ]
 
 
+async def _execute_overpass_query(query: str, http_client: httpx.AsyncClient) -> dict:
+    """Execute query with automatic failover across multiple Overpass mirrors + retry."""
+    import asyncio
+
+    headers = {
+        "User-Agent": "TripCraft/1.0 (https://tripcraft.app; contact@tripcraft.app)",
+        "Accept": "application/json",
+    }
+
+    # Try all mirrors, with a retry pass if first pass fails
+    for attempt in range(2):
+        if attempt > 0:
+            logger.info("Retrying Overpass mirrors after 3s cooldown...")
+            await asyncio.sleep(3)
+
+        for endpoint in OVERPASS_ENDPOINTS:
+            try:
+                response = await http_client.post(
+                    endpoint,
+                    data={"data": query},
+                    headers=headers,
+                    timeout=35.0,
+                )
+                if response.status_code == 200:
+                    data = response.json()
+                    if "elements" in data:
+                        return data
+                elif response.status_code == 429:
+                    logger.warning(f"Overpass mirror {endpoint} rate-limited (429), trying next...")
+                else:
+                    logger.warning(f"Overpass mirror {endpoint} returned status {response.status_code}")
+            except Exception as e:
+                logger.warning(f"Overpass mirror {endpoint} failed: {e}")
+
+    logger.error("All Overpass mirrors failed after retries. Returning empty results.")
+    return {"elements": []}
+
+
 async def get_places(
     bbox: str,
     http_client: httpx.AsyncClient
 ):
-    """Fetch tourist places within a bounding box."""
+    """Fetch tourist places within a bounding box with caching and failover."""
+    if bbox in _PLACES_CACHE:
+        logger.info(f"Returning {len(_PLACES_CACHE[bbox])} cached places for bbox {bbox}")
+        return _PLACES_CACHE[bbox]
 
     try:
-        # bbox format from our API:
-        # west,south,east,north
-        west, south, east, north = map(
-            float,
-            bbox.split(",")
-        )
+        west, south, east, north = map(float, bbox.split(","))
 
         query = f"""
-        [out:json][timeout:25];
-
+        [out:json][timeout:15];
         (
-          node["tourism"](
-            {south},{west},{north},{east}
-          );
-
-          way["tourism"](
-            {south},{west},{north},{east}
-          );
-
-          relation["tourism"](
-            {south},{west},{north},{east}
-          );
-
-          node["historic"](
-            {south},{west},{north},{east}
-          );
-
-          way["historic"](
-            {south},{west},{north},{east}
-          );
-
-          node["natural"="beach"](
-            {south},{west},{north},{east}
-          );
-
-          way["natural"="beach"](
-            {south},{west},{north},{east}
-          );
-
-          node["leisure"="park"](
-            {south},{west},{north},{east}
-          );
-
-          way["leisure"="park"](
-            {south},{west},{north},{east}
-          );
+          node["tourism"~"attraction|viewpoint|museum|theme_park|gallery"]({south},{west},{north},{east});
+          way["tourism"~"attraction|viewpoint|museum|theme_park|gallery"]({south},{west},{north},{east});
+          node["historic"~"castle|fort|monument|memorial|ruins|archaeological_site"]({south},{west},{north},{east});
+          way["historic"~"castle|fort|monument|memorial|ruins"]({south},{west},{north},{east});
+          node["natural"="beach"]({south},{west},{north},{east});
+          way["natural"="beach"]({south},{west},{north},{east});
+          node["leisure"="park"]({south},{west},{north},{east});
+          node["amenity"="place_of_worship"]({south},{west},{north},{east});
         );
-
-        out center tags;
+        out center tags 80;
         """
 
-        response = await http_client.post(
-            OVERPASS_URL,
-            data=query,
-            headers={
-                "User-Agent": "TripCraft/1.0"
-            },
-        )
+        data = await _execute_overpass_query(query, http_client)
 
-        response.raise_for_status()
-        data = response.json()
-
-    except (
-        httpx.HTTPError,
-        ValueError
-    ) as e:
-        logger.error(
-            f"Overpass API failed: {e}"
-        )
-        raise ApiError(
-            502,
-            "Could not fetch tourist places"
-        )
+    except ApiError:
+        raise
+    except Exception as e:
+        logger.error(f"Overpass API failed: {e}")
+        raise ApiError(502, "Could not fetch tourist places")
 
     results = []
     seen_ids = set()
@@ -119,10 +121,7 @@ async def get_places(
         if not name:
             continue
 
-        element_id = (
-            f"{element.get('type', 'unknown')}"
-            f"_{element.get('id', '')}"
-        )
+        element_id = f"{element.get('type', 'unknown')}_{element.get('id', '')}"
 
         if element_id in seen_ids:
             continue
@@ -133,8 +132,6 @@ async def get_places(
         if element.get("type") == "node":
             lat = element.get("lat")
             lon = element.get("lon")
-
-        # Way/relation center coordinates
         else:
             center = element.get("center", {})
             lat = center.get("lat")
@@ -146,20 +143,11 @@ async def get_places(
         category = _guess_category(tags)
 
         address_parts = []
-
-        for key in [
-            "addr:street",
-            "addr:city",
-            "addr:state",
-        ]:
+        for key in ["addr:street", "addr:city", "addr:state"]:
             if tags.get(key):
                 address_parts.append(tags[key])
 
-        address = (
-            ", ".join(address_parts)
-            if address_parts
-            else None
-        )
+        address = ", ".join(address_parts) if address_parts else None
 
         results.append(
             PlaceResult(
@@ -174,9 +162,9 @@ async def get_places(
             )
         )
 
-    logger.info(
-        f"Found {len(results)} places in bbox"
-    )
+    logger.info(f"Found {len(results)} places in bbox")
+    if results:
+        _PLACES_CACHE[bbox] = results
 
     return results
 
@@ -186,59 +174,32 @@ async def search_place(
     bbox: str,
     http_client: httpx.AsyncClient
 ):
-    """Search for a specific place within the city bbox."""
+    """Search for a specific place within the city bbox with caching and failover."""
+    cache_key = f"{query.lower()}:{bbox}"
+    if cache_key in _SEARCH_CACHE:
+        return _SEARCH_CACHE[cache_key]
 
     try:
-        west, south, east, north = map(
-            float,
-            bbox.split(",")
-        )
-
-        # Search names containing the query
+        west, south, east, north = map(float, bbox.split(","))
         query_lower = query.lower()
 
         overpass_query = f"""
-        [out:json][timeout:25];
-
+        [out:json][timeout:15];
         (
-          node["name"~"{query_lower}",i](
-            {south},{west},{north},{east}
-          );
-
-          way["name"~"{query_lower}",i](
-            {south},{west},{north},{east}
-          );
-
-          relation["name"~"{query_lower}",i](
-            {south},{west},{north},{east}
-          );
+          node["name"~"{query_lower}",i]({south},{west},{north},{east});
+          way["name"~"{query_lower}",i]({south},{west},{north},{east});
+          relation["name"~"{query_lower}",i]({south},{west},{north},{east});
         );
-
-        out center tags;
+        out center tags 30;
         """
 
-        response = await http_client.post(
-            OVERPASS_URL,
-            data=overpass_query,
-            headers={
-                "User-Agent": "TripCraft/1.0"
-            },
-        )
+        data = await _execute_overpass_query(overpass_query, http_client)
 
-        response.raise_for_status()
-        data = response.json()
-
-    except (
-        httpx.HTTPError,
-        ValueError
-    ) as e:
-        logger.error(
-            f"Overpass search failed: {e}"
-        )
-        raise ApiError(
-            502,
-            "Could not search for place"
-        )
+    except ApiError:
+        raise
+    except Exception as e:
+        logger.error(f"Overpass search failed: {e}")
+        raise ApiError(502, "Could not search for place")
 
     results = []
 
@@ -276,12 +237,14 @@ async def search_place(
             )
         )
 
+    if results:
+        _SEARCH_CACHE[cache_key] = results
+
     return results
 
 
 def _guess_category(tags):
     """Figure out what kind of place this is using OSM tags."""
-
     tourism = tags.get("tourism", "").lower()
     historic = tags.get("historic", "").lower()
     natural = tags.get("natural", "").lower()
@@ -292,14 +255,10 @@ def _guess_category(tags):
     if natural == "beach" or "beach" in name:
         return "beach"
 
-    if historic in {
-        "castle",
-        "fort",
-        "fortification",
-    } or "fort" in name:
+    if historic in {"castle", "fort", "fortification"} or "fort" in name:
         return "fort"
 
-    if amenity == "place_of_worship" or "temple" in name:
+    if amenity == "place_of_worship" or "temple" in name or "church" in name or "cathedral" in name:
         return "temple"
 
     if natural == "waterfall" or "waterfall" in name:

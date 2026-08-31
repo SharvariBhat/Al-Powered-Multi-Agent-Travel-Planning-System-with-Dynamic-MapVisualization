@@ -1,110 +1,71 @@
-// Draws markers only for selected POIs on the Leaflet map
-
+// PlaceMarkers.jsx — Bubble style map markers matching Stitch design
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-
 import useMapStore from '../store/mapStore';
 import useTripStore from '../store/tripStore';
-import { CATEGORY_COLORS } from '../utils/constants';
 
 export default function PlaceMarkers() {
   const map = useMapStore((s) => s.map);
-
-  const selectedPlaces = useTripStore(
-    (s) => s.selectedPlaces
-  );
-
+  const selectedPlaces = useTripStore((s) => s.selectedPlaces);
   const markersRef = useRef([]);
 
   useEffect(() => {
-    if (!map) return;
+    if (!map || !map.getContainer || !map.getContainer()?.isConnected) return;
 
-    // Remove all existing markers first
-    markersRef.current.forEach((marker) => {
-      marker.remove();
-    });
-
+    markersRef.current.forEach((marker) => marker.remove());
     markersRef.current = [];
 
-    // Create markers ONLY for selected places
-    selectedPlaces.forEach((place) => {
-      const color =
-        CATEGORY_COLORS[place.category] || '#6366f1';
-
+    selectedPlaces.forEach((place, index) => {
       const [lng, lat] = place.coordinates;
+      if (lat == null || lng == null) return;
 
-      const size = 16;
-
-      const dot = document.createElement('div');
-
-      dot.style.width = `${size}px`;
-      dot.style.height = `${size}px`;
-      dot.style.background = color;
-      dot.style.borderRadius = '50%';
-      dot.style.border = '2px solid #ffffff';
-      dot.style.cursor = 'pointer';
-      dot.style.transition = 'transform 0.2s ease';
-      dot.style.boxShadow = `0 0 12px ${color}80`;
-
-      // Hover effect
-      dot.onmouseenter = () => {
-        dot.style.transform = 'scale(1.4)';
-      };
-
-      dot.onmouseleave = () => {
-        dot.style.transform = 'scale(1)';
-      };
-
-      // Popup
-      const popupContent = `
-        <div style="font-family:Inter,sans-serif">
-          <p style="
-            font-weight:600;
-            font-size:13px;
-            margin:0 0 3px 0;
+      const markerHtml = `
+        <div style="
+          display: flex;
+          align-items: center;
+          background: #ffffff;
+          padding: 4px 10px;
+          border-radius: 9999px;
+          box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+          border: 2px solid #091426;
+          cursor: pointer;
+          transition: transform 0.2s ease;
+          white-space: nowrap;
+          font-family: Inter, sans-serif;
+        ">
+          <div style="
+            width: 18px;
+            height: 18px;
+            background: #091426;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            margin-right: 6px;
           ">
+            ${index + 1}
+          </div>
+          <span style="font-size: 12px; font-weight: 600; color: #091426;">
             ${place.name}
-          </p>
-
-          <p style="
-            font-size:11px;
-            opacity:0.7;
-            text-transform:capitalize;
-            margin:0;
-          ">
-            ${place.category}
-          </p>
+          </span>
         </div>
       `;
 
-      const marker = L.marker(
-        [lat, lng],
-        {
-          icon: L.divIcon({
-            className: '',
-            html: dot,
-            iconSize: [size, size],
-            iconAnchor: [size / 2, size / 2],
-          }),
-        }
-      );
+      const customIcon = L.divIcon({
+        className: 'custom-place-marker',
+        html: markerHtml,
+        iconAnchor: [30, 15],
+      });
 
-      marker
-        .addTo(map)
-        .bindPopup(popupContent, {
-          closeButton: false,
-          offset: [0, -6],
-        });
-
+      const marker = L.marker([lat, lng], { icon: customIcon }).addTo(map);
       markersRef.current.push(marker);
     });
 
-    // Cleanup
     return () => {
-      markersRef.current.forEach((marker) => {
-        marker.remove();
-      });
-
+      markersRef.current.forEach((marker) => marker.remove());
       markersRef.current = [];
     };
   }, [map, selectedPlaces]);

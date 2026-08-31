@@ -1,45 +1,58 @@
-// Stores trip planning state — selected places, route, stays, etc.
-
 import { create } from 'zustand';
-
 const useTripStore = create((set) => ({
-  // Places the user picked (chips) — max 5
+  // Places (from Part 1)
   selectedPlaces: [],
+  addPlace: (place) => set((state) => {
+    if (state.selectedPlaces.length >= 5) return state;
+    if (state.selectedPlaces.some((p) => p.id === place.id)) return state;
+    return { selectedPlaces: [...state.selectedPlaces, place] };
+  }),
 
-  addPlace: (place) =>
-    set((state) => {
-      if (state.selectedPlaces.length >= 5) {
-        return state;
-      }
 
-      if (
-        state.selectedPlaces.some(
-          (p) => p.id === place.id
-        )
-      ) {
-        return state;
-      }
+  removePlace: (id) => set((state) => ({
+    selectedPlaces: state.selectedPlaces.filter((p) => p.id !== id),
+  })),
 
-      return {
-        selectedPlaces: [
-          ...state.selectedPlaces,
-          place,
-        ],
-      };
-    }),
+  clearPlaces: () => set({ selectedPlaces: [] }),
+  // Route (from Part 2)
+  route: null,
+  setRoute: (route) => set({ route }),
+  // Stays (from Part 2)
 
-  removePlace: (id) =>
-    set((state) => ({
-      selectedPlaces:
-        state.selectedPlaces.filter(
-          (p) => p.id !== id
-        ),
-    })),
+  recommendedStays: [],
+  setRecommendedStays: (recommendedStays) => set({ recommendedStays }),
+  selectedStay: null,
+  setSelectedStay: (selectedStay) => set({ selectedStay }),
 
-  clearPlaces: () =>
-    set({
-      selectedPlaces: [],
-    }),
+  // Nearby POIs (from Part 2)
+  nearbyPois: [],
+  setNearbyPois: (nearbyPois) => set({ nearbyPois }),
+
+  // Itinerary (Part 3)
+  itinerary: [],
+  setItinerary: (itinerary) => set({ itinerary }),
+
+  // Trip settings (Part 3)
+  numDays: 3,
+  setNumDays: (numDays) => set({ numDays }),
+  numPeople: 2,
+  setNumPeople: (numPeople) => set({ numPeople }),
+  budgetPref: 'moderate',
+  setBudgetPref: (budgetPref) => set({ budgetPref }),
+
+
+  // Transport (Part 3)
+  originCity: '',
+  setOriginCity: (originCity) => set({ originCity }),
+  transportOptions: [],
+  setTransportOptions: (transportOptions) => set({ transportOptions }),
+
+  // Rentals (Part 3)
+  rentalOptions: [],
+  setRentalOptions: (rentalOptions) => set({ rentalOptions }),
+  
+  // Budget (Part 3)
+  budgetBreakdown: null,
+  setBudgetBreakdown: (budgetBreakdown) => set({ budgetBreakdown }),
 }));
-
 export default useTripStore;

@@ -1,11 +1,9 @@
 import httpx
 
+from src.config.index import get_settings
 from src.config.logger import logger
 from src.models.city_model import CitySearchResult
 from src.utils.api_error import ApiError
-
-
-NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
 
 async def search_destinations(
@@ -14,12 +12,15 @@ async def search_destinations(
 ):
     """
     Search for Indian cities and destinations using
-    OpenStreetMap Nominatim.
+    OpenStreetMap Nominatim (geocoding only — not map tiles).
 
     Example:
         query="goa"
         → Goa, Goa Velha, Panaji, etc.
     """
+
+    settings = get_settings()
+    nominatim_search_url = f"{settings.nominatim_url.rstrip('/')}/search"
 
     params = {
         "q": query,
@@ -30,13 +31,15 @@ async def search_destinations(
         "accept-language": "en",
     }
 
+    # Nominatim requires an identifying User-Agent (usage policy).
     headers = {
-        "User-Agent": "TripCraft/1.0"
+        "User-Agent": "TripCraft/1.0 (https://tripcraft.app; contact@tripcraft.app)",
+        "Accept": "application/json",
     }
 
     try:
         response = await http_client.get(
-            NOMINATIM_URL,
+            nominatim_search_url,
             params=params,
             headers=headers,
         )

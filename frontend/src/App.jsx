@@ -1,67 +1,32 @@
-import { useState, useEffect } from 'react';
-
-import MapContainer from './components/MapContainer';
-import PlaceMarkers from './components/PlaceMarkers';
-import Sidebar from './components/Sidebar';
-import PlaceChips from './components/PlaceChips';
-import PlacesList from './components/PlacesList';
-
-import useMapStore from './store/mapStore';
-import api from './services/api';
+// App.jsx — Multi-page layout matching Stitch design system
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Header from './components/Header';
+import DiscoverPage from './pages/DiscoverPage';
+import PlannerPage from './pages/PlannerPage';
+import ExplorePage from './pages/ExplorePage';
+import MyTripsPage from './pages/MyTripsPage';
 
 export default function App() {
-  const [places, setPlaces] = useState([]);
-
-  const bbox = useMapStore(
-    (s) => s.bbox
-  );
-
-  // When destination changes, fetch places
-  // for Leaflet map markers
-  useEffect(() => {
-    if (!bbox) {
-      setPlaces([]);
-      return;
-    }
-
-    const fetchPlaces = async () => {
-      try {
-        const data = await api.get(
-          '/api/city/places',
-          {
-            params: {
-              bbox: bbox.join(','),
-            },
-          }
-        );
-
-        setPlaces(data.results || []);
-      } catch (err) {
-        console.error(
-          'Failed to fetch places:',
-          err
-        );
-
-        setPlaces([]);
-      }
-    };
-
-    fetchPlaces();
-  }, [bbox]);
-
   return (
-    <div className="relative w-full h-full">
-      {/* OpenStreetMap + Leaflet */}
-      <MapContainer />
+    <BrowserRouter>
+      <div className="relative w-full min-h-screen bg-surface text-on-surface flex flex-col font-inter">
+        {/* Global Fixed Header */}
+        <Header />
 
-      {/* POI markers */}
-      <PlaceMarkers places={places} />
-
-      {/* Left sidebar */}
-      <Sidebar>
-        <PlaceChips />
-        <PlacesList />
-      </Sidebar>
-    </div>
+        {/* Dynamic Route Pages */}
+        <main className="flex-1 w-full flex flex-col">
+          <Routes>
+            <Route path="/" element={<DiscoverPage />} />
+            <Route path="/discover" element={<DiscoverPage />} />
+            <Route path="/plan" element={<PlannerPage />} />
+            <Route path="/explore" element={<ExplorePage />} />
+            <Route path="/destinations" element={<ExplorePage />} />
+            <Route path="/my-trips" element={<MyTripsPage />} />
+            <Route path="/itinerary" element={<MyTripsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </BrowserRouter>
   );
 }

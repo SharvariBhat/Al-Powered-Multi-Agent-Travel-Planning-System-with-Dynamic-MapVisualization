@@ -3,7 +3,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  timeout: 15000,
+  timeout: 60000,
 });
 
 // Automatically unwrap response.data

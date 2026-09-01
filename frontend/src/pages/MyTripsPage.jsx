@@ -186,8 +186,8 @@ export default function MyTripsPage() {
   /* ------------------------------------------------------------------------ */
 
   useEffect(() => {
-    socket = io('/', {
-      transports: ['websocket'],
+    socket = io(import.meta.env.VITE_API_URL || '/', {
+      transports: ['websocket', 'polling'],
     });
 
     socket.on(

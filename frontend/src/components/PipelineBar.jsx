@@ -25,7 +25,7 @@ export default function PipelineBar() {
   const setBudgetBreakdown = useTripStore((s) => s.setBudgetBreakdown);
 
   useEffect(() => {
-    socket = io('/', { transports: ['websocket', 'polling'] });
+    socket = io(import.meta.env.VITE_API_URL || '/', { transports: ['websocket', 'polling'] });
 
     socket.on('agentUpdate', ({ agent, status, data }) => {
       if (status === 'running') {

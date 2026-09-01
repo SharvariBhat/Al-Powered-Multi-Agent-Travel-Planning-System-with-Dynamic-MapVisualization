@@ -1,8 +1,7 @@
-// Simple axios wrapper — all API calls go through this
-
 import axios from 'axios';
 
 const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || '',
   timeout: 60000,
 });
 

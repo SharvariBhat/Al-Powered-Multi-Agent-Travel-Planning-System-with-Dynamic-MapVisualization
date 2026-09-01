@@ -12,7 +12,7 @@ class StayRecommenderAgent(BaseAgent):
         settings = get_settings()
         super().__init__(
             provider="groq",
-            api_key=settings.groq_stay_api_key,
+            api_key=settings.groq_api_key_1,
             model_name=settings.groq_stay_model,
         )
 

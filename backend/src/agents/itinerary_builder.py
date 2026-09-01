@@ -1,6 +1,12 @@
 from src.agents.base_agent import BaseAgent
+from src.config.index import get_settings
+
 
 class ItineraryBuilderAgent(BaseAgent):
+    def __init__(self):
+        settings = get_settings()
+        super().__init__(provider="groq", api_key=settings.groq_api_key_1)
+
     @property
     def name(self):
         return "itinerary_builder"

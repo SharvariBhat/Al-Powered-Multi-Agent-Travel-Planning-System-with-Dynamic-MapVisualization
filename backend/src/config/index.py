@@ -16,14 +16,29 @@ class Settings:
             "http://localhost:5173"
         )
         
-        # Groq (Routing & General LLM)
-        self.groq_api_key = os.getenv("GROQ_API_KEY", "")
+        # Groq API Keys (Split across agents for load balancing & avoiding rate limits)
+        # Key 1: Planning agents (Route Planner, Itinerary Builder, Stay Recommender)
+        raw_key_1 = (os.getenv("GROQ_API_KEY_1") or os.getenv("GROQ_API_KEY", "")).strip()
+        self.groq_api_key_1 = raw_key_1 if not raw_key_1.startswith("your_") else ""
+
+        # Key 2: Logistics & Economics agents (Travel Route, Rental, Budget, POI Explorer)
+        raw_key_2 = (
+            os.getenv("GROQ_API_KEY_2")
+            or os.getenv("GROQ_SECONDARY_API_KEY")
+            or os.getenv("GROQ_STAY_API_KEY")
+            or ""
+        ).strip()
+        self.groq_api_key_2 = (
+            raw_key_2 if raw_key_2 and not raw_key_2.startswith("your_")
+            else self.groq_api_key_1
+        )
+        
+        # Primary default key & models for backward compatibility
+        self.groq_api_key = self.groq_api_key_1
+        self.groq_stay_api_key = self.groq_api_key_1
         self.groq_model = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
         self.model_name = self.groq_model
         self.model_temperature = float(os.getenv("MODEL_TEMPERATURE", 0.3))
-        
-        # Groq Stay Recommendation (dedicated key & model)
-        self.groq_stay_api_key = os.getenv("GROQ_STAY_API_KEY") or self.groq_api_key
         self.groq_stay_model = os.getenv("GROQ_STAY_MODEL") or self.groq_model
 
 

@@ -1,5 +1,12 @@
 from src.agents.base_agent import BaseAgent
+from src.config.index import get_settings
+
+
 class TravelRouteAgent(BaseAgent):
+    def __init__(self):
+        settings = get_settings()
+        super().__init__(provider="groq", api_key=settings.groq_api_key_2)
+
     @property
     def name(self):
         return "travel_route"

@@ -1,5 +1,12 @@
 from src.agents.base_agent import BaseAgent
+from src.config.index import get_settings
+
+
 class BudgetAgent(BaseAgent):
+    def __init__(self):
+        settings = get_settings()
+        super().__init__(provider="groq", api_key=settings.groq_api_key_2)
+
     @property
     def name(self):
         return "budget"
@@ -75,5 +82,9 @@ Calculate a DETAILED budget breakdown. Return a JSON object:
 Be realistic with Indian prices for {budget} tier.
 Return ONLY the JSON object."""
     def parse_response(self, raw_text, data):
-        budget = self.extract_json(raw_text)
+        extracted = self.extract_json(raw_text)
+        if isinstance(extracted, dict):
+            budget = extracted.get("budget", extracted)
+        else:
+            budget = {}
         return {"budget": budget}

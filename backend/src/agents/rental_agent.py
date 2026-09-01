@@ -1,5 +1,12 @@
 from src.agents.base_agent import BaseAgent
+from src.config.index import get_settings
+
+
 class RentalAgent(BaseAgent):
+    def __init__(self):
+        settings = get_settings()
+        super().__init__(provider="groq", api_key=settings.groq_api_key_2)
+
     @property
     def name(self):
         return "rental"
@@ -39,5 +46,16 @@ Each item should have:
 - "tip": useful rental tip
 Return 6-8 options covering all types. Return ONLY the JSON array."""
     def parse_response(self, raw_text, data):
-        rentals = self.extract_json(raw_text)
+        extracted = self.extract_json(raw_text)
+        if isinstance(extracted, dict):
+            rentals = (
+                extracted.get("rentals")
+                or extracted.get("vehicles")
+                or extracted.get("options")
+                or []
+            )
+        elif isinstance(extracted, list):
+            rentals = extracted
+        else:
+            rentals = []
         return {"rentals": rentals}

@@ -79,18 +79,39 @@ async def run_full_pipeline(sid: str, payload: dict, http_client: httpx.AsyncCli
         # ----------------------------------------------------
         await emit_agent_progress(sid, "rental", "running")
         rentals = await get_rentals(destination, num_days, num_people, budget_pref)
-        top_rental = rentals[0] if rentals else {"name": "Honda Activa", "pricePerDay": 400}
+        if isinstance(rentals, dict) and "rentals" in rentals:
+            rentals = rentals["rentals"]
+        if not isinstance(rentals, list):
+            rentals = []
+        top_rental = rentals[0] if (isinstance(rentals, list) and len(rentals) > 0 and isinstance(rentals[0], dict)) else {"name": "Honda Activa", "pricePerDay": 400}
         await emit_agent_progress(sid, "rental", "completed", rentals)
         # ----------------------------------------------------
         # Step 7: Budget Agent
         # ----------------------------------------------------
         await emit_agent_progress(sid, "budget", "running")
+        stay_name = top_stay.get("name", "Hotel") if isinstance(top_stay, dict) else "Hotel"
+        stay_price = (
+            top_stay.get("price_per_night_inr")
+            or top_stay.get("pricePerNight")
+            or 2500
+        ) if isinstance(top_stay, dict) else 2500
+
+        tr_options = transport.get("options", []) if isinstance(transport, dict) else []
+        first_tr = tr_options[0] if (isinstance(tr_options, list) and len(tr_options) > 0 and isinstance(tr_options[0], dict)) else {}
+
+        rental_name = top_rental.get("name", "Activa") if isinstance(top_rental, dict) else "Activa"
+        rental_price = (
+            top_rental.get("pricePerDay")
+            or top_rental.get("price_per_day")
+            or 400
+        ) if isinstance(top_rental, dict) else 400
+
         budget = await calculate_budget(
             destination, num_days, num_people, budget_pref,
-            stay={"name": top_stay["name"], "pricePerNight": top_stay.get("pricePerNight", 2500)},
-            transport={"mode": transport.get("options", [{}])[0].get("mode", "train"), "price_range": transport.get("options", [{}])[0].get("price_range", "₹1000")},
-            rental={"name": top_rental.get("name", "Activa"), "pricePerDay": top_rental.get("pricePerDay", 400)},
-            places=[p["name"] for p in places],
+            stay={"name": stay_name, "pricePerNight": stay_price},
+            transport={"mode": first_tr.get("mode", "train"), "price_range": first_tr.get("price_range", "₹1000")},
+            rental={"name": rental_name, "pricePerDay": rental_price},
+            places=[p.get("name", "Spot") for p in places if isinstance(p, dict)],
         )
         await emit_agent_progress(sid, "budget", "completed", budget)
         logger.info(f"🎉 Full pipeline completed for SID {sid}")

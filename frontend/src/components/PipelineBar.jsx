@@ -25,7 +25,7 @@ export default function PipelineBar() {
   const setBudgetBreakdown = useTripStore((s) => s.setBudgetBreakdown);
 
   useEffect(() => {
-    socket = io('/', { transports: ['websocket'] });
+    socket = io('/', { transports: ['websocket', 'polling'] });
 
     socket.on('agentUpdate', ({ agent, status, data }) => {
       if (status === 'running') {
@@ -33,14 +33,14 @@ export default function PipelineBar() {
       } else if (status === 'completed' && data) {
         if (agent === 'route_planner') setRoute(data);
         if (agent === 'stay_recommender') {
-          setRecommendedStays(data.stays);
-          setSelectedStay(data.selectedStay);
+          setRecommendedStays(data.stays || []);
+          if (data.selectedStay) setSelectedStay(data.selectedStay);
         }
-        if (agent === 'poi_explorer') setNearbyPois(data);
-        if (agent === 'itinerary_builder') setItinerary(data);
+        if (agent === 'poi_explorer') setNearbyPois(data || []);
+        if (agent === 'itinerary_builder') setItinerary(data?.itinerary || data);
         if (agent === 'travel_route') setTransportOptions(data.options || []);
-        if (agent === 'rental') setRentalOptions(data);
-        if (agent === 'budget') setBudgetBreakdown(data);
+        if (agent === 'rental') setRentalOptions(data.rentals || data || []);
+        if (agent === 'budget') setBudgetBreakdown(data.budget || data);
       }
     });
 
@@ -48,6 +48,13 @@ export default function PipelineBar() {
       setPipelineRunning(false);
       setActiveAgent('✓ All 7 AI Agents Finished!');
       setTimeout(() => setActiveAgent(''), 5000);
+    });
+
+    socket.on('pipelineError', ({ error }) => {
+      console.error('Pipeline error received:', error);
+      setPipelineRunning(false);
+      setActiveAgent(`⚠️ Error: ${error || 'Pipeline failed'}`);
+      setTimeout(() => setActiveAgent(''), 6000);
     });
 
     return () => {

@@ -1,7 +1,5 @@
 from langchain_core.messages import HumanMessage
 from langchain_groq import ChatGroq
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_ollama import ChatOllama
 
 from src.config.index import get_settings
 from src.config.logger import logger
@@ -17,35 +15,16 @@ class BaseAgent:
         settings = get_settings()
         self.provider = provider
         self.model_name = model_name or (
-            settings.ollama_model if provider == "ollama"
-            else settings.groq_model if provider == "groq"
-            else settings.gemini_model if provider == "gemini"
+            settings.groq_model if provider == "groq"
             else None
         )
 
-        if provider == "ollama":
-            self.llm = ChatOllama(
-                model=self.model_name,
-                base_url=settings.ollama_url,
-                temperature=settings.model_temperature,
-                num_predict=4096,
-                reasoning=False,
-                format="json",
-            )
-
-        elif provider == "groq":
+        if provider == "groq":
             self.llm = ChatGroq(
                 api_key=api_key or settings.groq_api_key,
                 model_name=self.model_name,
                 temperature=settings.model_temperature,
                 max_tokens=4096,
-            )
-
-        elif provider == "gemini":
-            self.llm = ChatGoogleGenerativeAI(
-                google_api_key=api_key or settings.gemini_api_key,
-                model=self.model_name,
-                temperature=settings.model_temperature,
             )
 
         else:

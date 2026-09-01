@@ -4,57 +4,95 @@ from src.utils.api_error import ApiError
 import re
 
 
-def calculate_stay_distances(hotel, places):
+async def calculate_stay_distances(hotel, places, http_client=None):
     """
-    Calculate distance from one hotel to every
-    selected tourist place.
+    Calculate realistic driving distance from one hotel to every selected place.
+    Uses OSRM road routing when available, and falls back to straight-line distance
+    only if the routing request fails.
     """
 
     distances = []
+    values = []
 
     for place in places:
-
         lng, lat = place["coordinates"]
 
+        distance = None
+
+        if http_client is not None:
+            try:
+                from src.services import osrm_service
+
+                route = await osrm_service.get_road_route(
+                    [
+                        [hotel["lng"], hotel["lat"]],
+                        [lng, lat],
+                    ],
+                    http_client,
+                )
+                distance = route["total_distance_km"]
+            except Exception:
+                distance = haversine_distance_km(
+                    hotel["lat"],
+                    hotel["lng"],
+                    lat,
+                    lng,
+                )
+        else:
+            distance = haversine_distance_km(
+                hotel["lat"],
+                hotel["lng"],
+                lat,
+                lng,
+            )
+
+        distance = round(float(distance), 2)
+        values.append(distance)
+        distances.append(
+            {
+                "place": place["name"],
+                "distance_km": distance,
+            }
+        )
+
+    return {
+        "distances": distances,
+        "average_distance_km": round(sum(values) / len(values), 2),
+        "max_distance_km": round(max(values), 2),
+        "min_distance_km": round(min(values), 2),
+    }
+
+
+def estimate_stay_distances(hotel, places):
+    """
+    Fast, lightweight distance summary for ranking stays in the initial list view.
+    This avoids expensive OSRM requests for every hotel before the user sees results.
+    """
+    distances = []
+    values = []
+
+    for place in places:
+        lng, lat = place["coordinates"]
         distance = haversine_distance_km(
             hotel["lat"],
             hotel["lng"],
             lat,
             lng,
         )
-
+        distance = round(float(distance), 2)
+        values.append(distance)
         distances.append(
             {
                 "place": place["name"],
-                "distance_km": round(distance, 2),
+                "distance_km": distance,
             }
         )
 
-    values = [
-        d["distance_km"]
-        for d in distances
-    ]
-
     return {
         "distances": distances,
-
-        # Average distance to all selected places
-        "average_distance_km": round(
-            sum(values) / len(values),
-            2,
-        ),
-
-        # Distance to the farthest selected place
-        "max_distance_km": round(
-            max(values),
-            2,
-        ),
-
-        # Distance to the nearest selected place
-        "min_distance_km": round(
-            min(values),
-            2,
-        ),
+        "average_distance_km": round(sum(values) / len(values), 2),
+        "max_distance_km": round(max(values), 2),
+        "min_distance_km": round(min(values), 2),
     }
 
 

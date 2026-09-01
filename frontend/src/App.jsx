@@ -5,6 +5,7 @@ import DiscoverPage from './pages/DiscoverPage';
 import PlannerPage from './pages/PlannerPage';
 import ExplorePage from './pages/ExplorePage';
 import MyTripsPage from './pages/MyTripsPage';
+import TransportPage from './pages/TransportPage';
 
 export default function App() {
   return (
@@ -17,10 +18,9 @@ export default function App() {
         <main className="flex-1 w-full flex flex-col">
           <Routes>
             <Route path="/" element={<DiscoverPage />} />
-            <Route path="/discover" element={<DiscoverPage />} />
             <Route path="/plan" element={<PlannerPage />} />
+            <Route path="/transport" element={<TransportPage />} />
             <Route path="/explore" element={<ExplorePage />} />
-            <Route path="/destinations" element={<ExplorePage />} />
             <Route path="/my-trips" element={<MyTripsPage />} />
             <Route path="/itinerary" element={<MyTripsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

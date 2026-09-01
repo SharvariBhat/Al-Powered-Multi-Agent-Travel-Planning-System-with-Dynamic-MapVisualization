@@ -23,6 +23,12 @@ const useTripStore = create((set) => ({
   setRecommendedStays: (recommendedStays) => set({ recommendedStays }),
   selectedStay: null,
   setSelectedStay: (selectedStay) => set({ selectedStay }),
+  exploredNearbyStayKeys: [],
+  setExploredNearbyStayKey: (stayKey) => set((state) => ({
+    exploredNearbyStayKeys: state.exploredNearbyStayKeys.includes(stayKey)
+      ? state.exploredNearbyStayKeys
+      : [...state.exploredNearbyStayKeys, stayKey],
+  })),
 
   // Nearby POIs (from Part 2)
   nearbyPois: [],

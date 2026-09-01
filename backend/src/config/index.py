@@ -26,9 +26,6 @@ class Settings:
         self.groq_stay_api_key = os.getenv("GROQ_STAY_API_KEY") or self.groq_api_key
         self.groq_stay_model = os.getenv("GROQ_STAY_MODEL") or self.groq_model
 
-        # Ollama (Local LLM — no API key needed)
-        self.ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
-        self.ollama_model = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 
         # External Free APIs (OpenStreetMap ecosystem)
         self.osrm_url = os.getenv("OSRM_URL", "https://router.project-osrm.org")

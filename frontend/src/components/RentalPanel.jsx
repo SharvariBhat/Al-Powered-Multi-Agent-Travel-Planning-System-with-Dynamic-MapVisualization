@@ -49,7 +49,7 @@ export default function RentalPanel() {
   const filtered = filter === 'all' ? rentals : rentals.filter((r) => r.type === filter);
 
   return (
-    <div className="mt-6">
+    <div className="mt-0">
       <span className="font-inter text-label-sm text-on-surface-variant uppercase tracking-widest font-semibold block mb-3">
         Local Vehicle Rentals
       </span>

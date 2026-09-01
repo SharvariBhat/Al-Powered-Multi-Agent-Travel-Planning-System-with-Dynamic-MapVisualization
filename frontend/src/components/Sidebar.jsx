@@ -6,9 +6,9 @@ export default function Sidebar({ children }) {
   const destination = useMapStore((s) => s.destination);
 
   return (
-    <aside className="fixed top-20 left-0 bottom-0 w-full md:w-[420px] z-20
+    <aside className="fixed top-20 left-0 bottom-0 w-full sm:w-[360px] lg:w-[420px] z-20
       bg-surface-container-lowest/95 backdrop-blur-xl
-      shadow-xl flex flex-col transition-all duration-300">
+      shadow-xl flex flex-col transition-all duration-300 max-w-full">
 
       {/* Search */}
       <div className="px-gutter pt-6 pb-4">

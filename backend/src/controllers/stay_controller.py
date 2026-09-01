@@ -156,14 +156,13 @@ async def get_stays(
     valid_hotels = stay_service.deduplicate_hotels(valid_hotels)
     logger.info(f"After dedup: {len(valid_hotels)} unique stays")
 
-    # ── Step 5: Calculate exact Haversine distances & Centrality Scores ──
+    # ── Step 5: Quick ranking pass for the list view ──
+    # Do not trigger OSRM route calls for every stay before displaying results.
+    # Real road-distance checks are deferred until the user opens a specific stay.
     processed = []
 
     for hotel in valid_hotels:
-        distance_data = stay_service.calculate_stay_distances(
-            hotel,
-            places,
-        )
+        distance_data = stay_service.estimate_stay_distances(hotel, places)
 
         score = stay_service.calculate_centrality_score(
             distance_data["average_distance_km"],

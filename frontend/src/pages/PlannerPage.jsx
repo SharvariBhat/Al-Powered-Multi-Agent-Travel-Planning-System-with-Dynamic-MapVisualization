@@ -1,5 +1,6 @@
 // PlannerPage.jsx — Interactive Map Workspace with full-fidelity Stitch design (screen e9a570d285584b7487c0a504d57b1ef9 & ae8b78826cf74f8e8f399196ce863670)
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import MapContainer from '../components/MapContainer';
 import PlaceMarkers from '../components/PlaceMarkers';
 import RouteLine from '../components/RouteLine';
@@ -11,9 +12,6 @@ import Sidebar from '../components/Sidebar';
 import PlaceChips from '../components/PlaceChips';
 import RouteInfo from '../components/RouteInfo';
 import FindStaysButton from '../components/FindStaysButton';
-import ExplorePOIsButton from '../components/ExplorePOIsButton';
-import BuildItineraryButton from '../components/BuildItineraryButton';
-import ItineraryPanel from '../components/ItineraryPanel';
 import TransportPanel from '../components/TransportPanel';
 import RentalPanel from '../components/RentalPanel';
 import BudgetPanel from '../components/BudgetPanel';
@@ -34,6 +32,7 @@ export default function PlannerPage() {
   const recommendedStays = useTripStore((s) => s.recommendedStays);
   const nearbyPois = useTripStore((s) => s.nearbyPois);
   const setSelectedStay = useTripStore((s) => s.setSelectedStay);
+  const navigate = useNavigate();
 
   // Fetch POIs when destination changes
   useEffect(() => {
@@ -46,30 +45,11 @@ export default function PlannerPage() {
       .catch(() => setPlaces([]));
   }, [bbox]);
 
-  // Auto-calculate route when 2 or more places are selected
+  // Route is intentionally calculated only when the user clicks the "Find Optimal Route" action.
   useEffect(() => {
     if (selectedPlaces.length < 2) {
       setRoute(null);
-      return;
     }
-
-    const timer = setTimeout(() => {
-      const placesPayload = selectedPlaces.map((p) => ({
-        name: p.name,
-        coordinates: p.coordinates,
-      }));
-
-      api.post('/api/trip/route', { places: placesPayload })
-        .then((res) => {
-          const data = res.data || res;
-          setRoute(data);
-        })
-        .catch((err) => {
-          console.warn('Auto route calculation error:', err);
-        });
-    }, 400);
-
-    return () => clearTimeout(timer);
   }, [selectedPlaces, setRoute]);
 
   const handleStayClick = useCallback((stay) => {
@@ -80,7 +60,8 @@ export default function PlannerPage() {
   const handleSelectStay = useCallback((stay) => {
     setSelectedStay(stay);
     setDrawerStay(null);
-  }, [setSelectedStay]);
+    navigate('/itinerary');
+  }, [setSelectedStay, navigate]);
 
   const handlePOIClick = useCallback((poi) => {
     setDrawerStay(null);
@@ -112,17 +93,20 @@ export default function PlannerPage() {
         {/* Next Step: Find Stays Card (Prominently right below selected places) */}
         <FindStaysButton />
 
-        {/* Next Step: Explore Nearby POIs */}
-        <ExplorePOIsButton />
+        <div className="mt-4 rounded-2xl border border-outline-variant/20 bg-surface-container-low p-3 shadow-sm">
+          <div className="mb-3 flex items-center justify-between border-b border-outline-variant/20 pb-2">
+            <span className="font-inter text-label-sm font-semibold uppercase tracking-[0.14em] text-on-surface-variant">
+              Travel setup
+            </span>
+          </div>
 
-        {/* Next Step: Build Day-by-Day Itinerary */}
-        <BuildItineraryButton />
-
-        {/* Results Panels */}
-        <ItineraryPanel />
-        <TransportPanel />
-        <RentalPanel />
-        <BudgetPanel />
+          <div className="space-y-4">
+            {/* Results Panels */}
+            <TransportPanel />
+            <RentalPanel />
+            <BudgetPanel />
+          </div>
+        </div>
 
         {/* Full City Highlights Catalog */}
         <PlacesList />

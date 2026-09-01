@@ -65,7 +65,7 @@ export default function BudgetPanel() {
   if (rentalOptions.length === 0) return null;
 
   return (
-    <div className="mt-6">
+    <div className="mt-0">
       <span className="font-inter text-label-sm text-on-surface-variant uppercase tracking-widest font-semibold block mb-3">
         Estimated Budget
       </span>
